@@ -1,3 +1,4 @@
+# Fun fact: Linked lists can be used to implement stacks and queues efficiently.
 # VERO Coding AI
 
 An API-based coding assistant built incrementally. No local model, no GPU, no training.
