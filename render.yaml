@@ -1,0 +1,24 @@
+# Render.com free-tier deployment config for the VERO Telegram bot.
+# This lets the bot run 24/7 on Render's free plan without needing your
+# phone or Termux to stay open.
+#
+# To deploy:
+#   1. Push this repo to GitHub (already done).
+#   2. Go to https://render.com, sign up free, click "New +" -> "Background Worker".
+#   3. Connect this GitHub repo.
+#   4. Render will detect this render.yaml automatically.
+#   5. Add your secrets in Render's dashboard under Environment:
+#        TELEGRAM_BOT_TOKEN, GROQ_API_KEY, GITHUB_TOKEN, ALLOWED_TELEGRAM_USER_ID
+#   6. Deploy. The bot then runs continuously on Render's servers, not your phone.
+#
+# Render's free tier for Background Workers has its own limits (check
+# Render's current pricing page - free-tier terms change over time and
+# this file does not guarantee any specific uptime or quota).
+
+services:
+  - type: worker
+    name: vero-telegram-bot
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 telegram_bot.py
