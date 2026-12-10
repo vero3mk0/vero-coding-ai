@@ -1,0 +1,2 @@
+# No third-party dependencies yet - stdlib only (urllib).
+# Kept as a placeholder for when we add GitHub API + tool-calling.

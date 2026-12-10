@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""
+VERO - Minimal coding orchestrator.
+Reads a natural-language task, calls a free Groq-hosted model, and returns
+a plan + code. This is the Phase 1 skeleton: no file editing, no GitHub
+write actions yet - just prove the request -> plan -> code loop works.
+
+Usage:
+    export GROQ_API_KEY="gsk_..."
+    python3 vero.py "write a function that reverses a linked list in python"
+"""
+
+import os
+import sys
+import json
+import urllib.request
+import urllib.error
+
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+# Free, fast Groq-hosted model. Swap this if Groq retires/renames it.
+MODEL = "llama-3.3-70b-versatile"
+
+SYSTEM_PROMPT = (
+    "You are VERO, a careful coding assistant. For every task, respond in "
+    "two clearly labeled sections:\n"
+    "PLAN: a short numbered plan (max 5 steps).\n"
+    "CODE: a single complete, runnable code block that implements the plan.\n"
+    "Do not skip either section. Do not add unrelated commentary."
+)
+
+
+def call_groq(task: str, api_key: str) -> str:
+    payload = {
+        "model": MODEL,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": task},
+        ],
+        "temperature": 0.2,
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        GROQ_API_URL,
+        data=data,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        raise SystemExit(f"Groq API error {e.code}: {err_body}")
+    except urllib.error.URLError as e:
+        raise SystemExit(f"Network error reaching Groq: {e.reason}")
+
+    try:
+        return body["choices"][0]["message"]["content"]
+    except (KeyError, IndexError):
+        raise SystemExit(f"Unexpected Groq response shape: {body}")
+
+
+def main() -> None:
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        raise SystemExit(
+            "GROQ_API_KEY is not set. Get a free key at console.groq.com "
+            "and run: export GROQ_API_KEY=gsk_..."
+        )
+
+    if len(sys.argv) < 2:
+        raise SystemExit('Usage: python3 vero.py "<task description>"')
+
+    task = " ".join(sys.argv[1:])
+    print(f"[VERO] task: {task}\n")
+    result = call_groq(task, api_key)
+    print(result)
+
+
+if __name__ == "__main__":
+    main()
