@@ -45,6 +45,13 @@ def call_groq(task: str, api_key: str) -> str:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            # Cloudflare (which fronts api.groq.com) can reject requests
+            # that look like a bare script - a browser-like UA avoids the
+            # generic "error code: 1010" block some networks trigger.
+            "User-Agent": (
+                "Mozilla/5.0 (Linux; Android 10) VERO-CodingAssistant/0.1"
+            ),
+            "Accept": "application/json",
         },
         method="POST",
     )
@@ -53,6 +60,17 @@ def call_groq(task: str, api_key: str) -> str:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         err_body = e.read().decode("utf-8", errors="replace")
+        if e.code == 403 and "1010" in err_body:
+            raise SystemExit(
+                "Groq API error 403 (Cloudflare code 1010): the request was "
+                "blocked before reaching Groq, usually due to the network's "
+                "IP reputation (common on some mobile carriers/VPNs in "
+                "certain regions), not your API key. Try: a different "
+                "network (e.g. Wi-Fi vs mobile data), a reputable VPN "
+                "endpoint (US/EU), or running this from a cloud host "
+                "(GitHub Actions, Oracle Cloud free tier) instead of "
+                "directly from the phone's carrier network."
+            )
         raise SystemExit(f"Groq API error {e.code}: {err_body}")
     except urllib.error.URLError as e:
         raise SystemExit(f"Network error reaching Groq: {e.reason}")
