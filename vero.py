@@ -17,9 +17,11 @@ import urllib.request
 import urllib.error
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-# Smaller, widely-available-on-free-tier model. If your account has access
-# to a bigger one (check https://console.groq.com/docs/models), swap this.
-MODEL = "llama-3.1-8b-instant"
+# Confirmed available on this account via the Groq Playground model
+# dropdown. If you ever see a 404 again, check
+# https://console.groq.com/playground and copy the exact model id shown
+# there into this constant.
+MODEL = "openai/gpt-oss-120b"
 
 SYSTEM_PROMPT = (
     "You are VERO, a careful coding assistant. For every task, respond in "
@@ -75,10 +77,9 @@ def call_groq(task: str, api_key: str) -> str:
         if e.code == 404 and "model_not_found" in err_body:
             raise SystemExit(
                 f"Groq API error 404: model '{MODEL}' is not available on "
-                "this account. Check which models your account can use at "
-                "https://console.groq.com/docs/models (log in and check the "
-                "Playground's model dropdown, which only lists models you "
-                "actually have access to), then edit MODEL in vero.py."
+                "this account. Check the Playground's model dropdown at "
+                "https://console.groq.com/playground for the exact model "
+                "id your account can use, then edit MODEL in vero.py."
             )
         raise SystemExit(f"Groq API error {e.code}: {err_body}")
     except urllib.error.URLError as e:
